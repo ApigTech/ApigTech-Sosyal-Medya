@@ -15,6 +15,7 @@ Takım içi sosyal medya. Bu repo, ApigTech'in Instagram story görsellerini ve 
 | `bot/check_setup.py` | Meta erişim anahtarını paylaşım yapmadan kontrol eden araç |
 | `data/paylasim_kaydi.json` | Bot'un paylaştığı günlerin kaydı (bot kendisi günceller) |
 | `.github/workflows/daily-story.yml` | Botu günde altı kez çalıştıran zamanlama |
+| `.github/workflows/check-setup.yml` | Secrets'taki anahtarı paylaşım yapmadan kontrol eden, elle başlatılan iş |
 | `assets/logo/` | ApigTech logoları |
 | `docs/Story_Kararlari.md` | Tasarım kararları: renkler, yazı tipleri, logo konumu, isimlendirme |
 

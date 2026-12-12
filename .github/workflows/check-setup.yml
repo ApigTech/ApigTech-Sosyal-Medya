@@ -1,0 +1,33 @@
+name: Kurulum kontrolü
+
+# Sadece elle başlatılır (Actions → Kurulum kontrolü → Run workflow).
+# GitHub Secrets'taki IG_ACCESS_TOKEN anahtarını paylaşım yapmadan kontrol eder:
+# anahtarın geçerliliği, izinler, bağlı Facebook sayfası ve IG_USER_ID.
+# Anahtar kayda yazılmaz; GitHub secret değerlerini kayıtlarda zaten *** ile gizler.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Repo'yu al
+        uses: actions/checkout@v4
+
+      - name: Python kur
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Anahtarı kontrol et
+        env:
+          IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
+          GRAPH_HOST: ${{ vars.GRAPH_HOST }}
+          GRAPH_API_VERSION: ${{ vars.GRAPH_API_VERSION }}
+        run: |
+          if [ -z "$GRAPH_HOST" ]; then unset GRAPH_HOST; fi
+          if [ -z "$GRAPH_API_VERSION" ]; then unset GRAPH_API_VERSION; fi
+          python bot/check_setup.py
