@@ -2,9 +2,10 @@ name: Özel gün story'si
 
 on:
   schedule:
-    # Her gün 06:00 UTC = 09:00 Türkiye saati.
-    # GitHub zamanlanmış görevleri birkaç dakika geç başlatabilir.
-    - cron: "0 6 * * *"
+    # Günde altı kez: 07, 10, 13, 16, 19 ve 22'de (Türkiye saati, UTC+3).
+    # GitHub zamanlanmış görevleri saatlerce geciktirebildiği ya da atlayabildiği için tek
+    # çalıştırmaya güvenilmez. Bot paylaştığı günü kaydeder, aynı günü ikinci kez paylaşmaz.
+    - cron: "0 4,7,10,13,16,19 * * *"
   workflow_dispatch:
     inputs:
       date:
@@ -18,7 +19,13 @@ on:
         default: true
 
 permissions:
-  contents: read
+  contents: write   # paylaşım kaydını (data/paylasim_kaydi.json) repo'ya yazmak için
+  actions: write    # zamanlanmış görevin GitHub tarafından kapatılmasını önlemek için
+
+# Aynı anda iki çalıştırma olmasın; olursa ikincisi birincinin bitmesini bekler.
+concurrency:
+  group: daily-story
+  cancel-in-progress: false
 
 jobs:
   story:
@@ -39,14 +46,40 @@ jobs:
           POSTING_ENABLED: ${{ vars.POSTING_ENABLED }}
           GRAPH_HOST: ${{ vars.GRAPH_HOST }}
           GRAPH_API_VERSION: ${{ vars.GRAPH_API_VERSION }}
+          EARLIEST_HOUR: ${{ vars.EARLIEST_HOUR }}
           IMAGE_BASE_URL: https://raw.githubusercontent.com/${{ github.repository }}/${{ github.ref_name }}/Storyler
           INPUT_DATE: ${{ inputs.date }}
           INPUT_DRY_RUN: ${{ inputs.dry_run }}
         run: |
           # Boş bırakılan isteğe bağlı değişkenler bot içindeki varsayılanlara düşsün.
-          [ -z "$GRAPH_HOST" ] && unset GRAPH_HOST
-          [ -z "$GRAPH_API_VERSION" ] && unset GRAPH_API_VERSION
+          if [ -z "$GRAPH_HOST" ]; then unset GRAPH_HOST; fi
+          if [ -z "$GRAPH_API_VERSION" ]; then unset GRAPH_API_VERSION; fi
+          if [ -z "$EARLIEST_HOUR" ]; then unset EARLIEST_HOUR; fi
           ARGS=()
           if [ -n "$INPUT_DATE" ]; then ARGS+=(--date "$INPUT_DATE"); fi
           if [ "$INPUT_DRY_RUN" = "true" ]; then ARGS+=(--dry-run); fi
           python bot/post_story.py "${ARGS[@]}"
+
+      - name: Paylaşım kaydını kaydet
+        # Bot hata verse bile, o ana kadar yaptığı paylaşımlar kaydedilsin.
+        if: always()
+        run: |
+          if [ -n "$(git status --porcelain data/paylasim_kaydi.json)" ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add data/paylasim_kaydi.json
+            git commit -m "Paylaşım kaydını güncelle"
+            git pull --rebase
+            git push
+          else
+            echo "Kayıtta değişiklik yok."
+          fi
+
+      - name: Zamanlanmış görevi açık tut
+        # GitHub, 60 gün hiç etkinlik olmayan public repolarda zamanlanmış görevleri kapatır.
+        # Özel günler arasında bu süreden uzun aralar olduğu için görev her çalışmada yeniden etkinleştirilir.
+        if: always()
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X PUT "repos/${{ github.repository }}/actions/workflows/daily-story.yml/enable"

@@ -147,8 +147,17 @@ Yukarıdan aşağıya, sola hizalı, kenarlardan 96 piksel boşlukla:
 - **Tasarım tuvali (Claude Design):** https://claude.ai/artifact/B5a6wxAvAJgRsDnGRCCBgU ("ApigTech Özel Gün Storyleri"). Claude ile hazırlanan her story ayrı bir artboard'dur. Tuval özeldir, başkalarıyla paylaşmak için Share menüsü kullanılır.
 - **PNG üretimi:** Tasarım tuvalden alınıp başsız Chrome ile 1080 × 1920 olarak kaydedilir ve her seferinde açılıp kontrol edilir.
 
+## 8b. Otomatik paylaşım botu
+
+- Bot GitHub Actions üzerinde çalışır (bilgisayar kapalıyken de): https://github.com/ApigTech/ApigTech-Sosyal-Medya
+- Instagram bilgileri (erişim anahtarı, hesap kimliği) **asla repo'ya yazılmaz**, sadece GitHub Secrets'ta durur.
+- GitHub zamanlanmış görevleri saatlerce geciktirebildiği ve bazı günler atlayabildiği için bot **günde altı kez** çalışır (07, 10, 13, 16, 19, 22 Türkiye saati). 07:00'dan önce paylaşım yapmaz.
+- Paylaşılan günler `data/paylasim_kaydi.json` dosyasına yazılır, aynı gün ikinci kez paylaşılmaz. Bir günü bilerek yeniden paylaşmak için kaydını bu dosyadan silmek yeterli.
+- Bir özel gün kaçırılırsa ertesi günkü çalıştırma başarısız görünür ve GitHub e-posta ile haber verir.
+- Bu yüzden story bazen sabah değil gün içinde biraz geç çıkabilir. Kabul edilen bedel bu.
+
 ## 9. Açık konular
 
 - Listedeki bütün günlerin story'si hazır (14 story).
 - Listede olmayan günler: Yılbaşı, Anneler Günü, Babalar Günü. Bunların eklenip eklenmeyeceği netleşmedi.
-- Otomatik paylaşım botu kurulacak.
+- Meta erişim anahtarı GitHub Secrets'a eklenecek, ardından `POSTING_ENABLED=true` ile paylaşım açılacak.

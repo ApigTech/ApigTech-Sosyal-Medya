@@ -12,16 +12,23 @@ Takım içi sosyal medya. Bu repo, ApigTech'in Instagram story görsellerini ve 
 | `data/ozel_gunler_2027_2031.csv` | Özel günler listesi; `gorsel` sütunu o gün paylaşılacak dosyayı gösterir (aynısı `.json` olarak da var) |
 | `Sablonlar/` | Elle doldurulup elle paylaşılan şablonlar (ör. şehit story'si). Bot bu klasöre **dokunmaz** |
 | `bot/post_story.py` | Bot kodu (sadece Python standart kütüphanesi) |
-| `.github/workflows/daily-story.yml` | Botu her gün 09:00'da (Türkiye) çalıştıran zamanlama |
+| `bot/check_setup.py` | Meta erişim anahtarını paylaşım yapmadan kontrol eden araç |
+| `data/paylasim_kaydi.json` | Bot'un paylaştığı günlerin kaydı (bot kendisi günceller) |
+| `.github/workflows/daily-story.yml` | Botu günde altı kez çalıştıran zamanlama |
 | `assets/logo/` | ApigTech logoları |
 | `docs/Story_Kararlari.md` | Tasarım kararları: renkler, yazı tipleri, logo konumu, isimlendirme |
 
 ## Nasıl çalışır
 
-1. GitHub Actions her gün 06:00 UTC'de (09:00 Türkiye) botu başlatır.
+1. GitHub Actions botu günde altı kez başlatır: 07, 10, 13, 16, 19 ve 22'de (Türkiye saati).
 2. Bot bugünün tarihini `data/ozel_gunler_2027_2031.csv` içinde arar.
 3. Özel gün değilse hiçbir şey yapmadan biter.
-4. Özel günse `gorsel` sütunundaki dosyayı `Storyler/` klasöründen bulur ve Instagram Graph API ile story olarak paylaşır.
+4. Özel günse ve o gün henüz paylaşılmadıysa, `gorsel` sütunundaki dosyayı `Storyler/` klasöründen bulur ve Instagram Graph API ile story olarak paylaşır.
+5. Paylaşımı `data/paylasim_kaydi.json` dosyasına yazar ve repo'ya commit eder. Gün içindeki sonraki çalıştırmalar bu kaydı görüp aynı günü tekrar paylaşmaz.
+
+**Neden günde altı kez?** GitHub, zamanlanmış görevleri özellikle az kullanılan repolarda saatlerce geciktirebiliyor, hatta bazı günler hiç çalıştırmıyor. Tek bir çalıştırmaya güvenilirse özel gün kaçabilir. Birden fazla çalıştırma ve paylaşım kaydı sayesinde story günü kaçırmaz ve iki kez paylaşılmaz. Bunun bedeli, story'nin bazen sabah yerine gün içinde biraz geç çıkabilmesi. Gecikmeyle gece gelen çalıştırmalar 07:00'dan önce paylaşım yapmaz.
+
+Bir özel gün tamamen kaçırılırsa ertesi günkü çalıştırma kırmızı (başarısız) görünür ve GitHub e-posta ile haber verir.
 
 Instagram görseli kendisi indirdiği için görsellerin herkese açık bir adresi olmalıdır. Bot, repo public olduğu sürece `raw.githubusercontent.com` adresini kullanır.
 
@@ -45,6 +52,7 @@ Repo → **Settings** → **Secrets and variables** → **Actions**:
 | Variable | `POSTING_ENABLED` | `true` (bu ayarlanmadıkça bot **sadece deneme modunda** çalışır, paylaşım yapmaz) |
 | Variable (isteğe bağlı) | `GRAPH_API_VERSION` | Varsayılan `v23.0` |
 | Variable (isteğe bağlı) | `GRAPH_HOST` | Varsayılan `graph.facebook.com` |
+| Variable (isteğe bağlı) | `EARLIEST_HOUR` | Bu saatten (Türkiye) önce paylaşım yapılmaz. Varsayılan `7` |
 
 ### 3. Deneme
 
@@ -73,5 +81,6 @@ ApigTech logoları (`assets/`), story görselleri (`Storyler/`, `Sablonlar/`) ve
 
 - Özel günler listesi **2027–2031** yıllarını kapsar. 2032'den önce yeni yılların eklenmesi gerekir; bot liste dışındaki bir yıla geldiğinde kayıtta uyarı verir.
 - Dini bayramların tarihleri her yıl değiştiği için listede yıl yıl ayrıca yazılıdır.
-- GitHub zamanlanmış görevleri bazen birkaç dakika geç başlatır.
+- GitHub, 60 gün boyunca hiç etkinlik olmayan public repolarda zamanlanmış görevleri kapatır. Özel günler arasında bundan uzun aralar olduğu için workflow her çalışmada kendini yeniden etkinleştirir. Yine de Actions sekmesinde "This scheduled workflow is disabled" uyarısı görürsen **Enable workflow** düğmesine bas.
 - Bir paylaşım başarısız olursa iş kırmızı (başarısız) görünür ve GitHub e-posta ile haber verir.
+- `data/paylasim_kaydi.json` dosyasını elle değiştirme. Bir günü bilerek yeniden paylaşmak istersen o günün kaydını bu dosyadan silmen yeterli.
